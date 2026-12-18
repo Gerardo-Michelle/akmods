@@ -136,7 +136,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}
-          SOURCE_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}.x86_64
+          SOURCE_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}-x86_64
         shell: bash
         run: |
           set -euo pipefail
