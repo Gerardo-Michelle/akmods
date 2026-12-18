@@ -158,8 +158,8 @@ jobs:
         id: publish-preview
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE_OWNER: ${{ env.IMAGE_OWNER }}
-          NVIDIA_IMAGE_NAME: ${{ env.NVIDIA_IMAGE_NAME }}
+          IMAGE_OWNER: gerardo-michelle
+          NVIDIA_IMAGE_NAME: akmods-nvidia-open-pr1542
           KERNEL_RELEASE: ${{ steps.kernel-version.outputs.kernel_release }}
           PREVIEW_TAG: pr-1-${{ github.event.pull_request.head.sha }}
         shell: bash
