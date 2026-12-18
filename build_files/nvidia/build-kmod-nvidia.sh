@@ -21,7 +21,7 @@ DEPRECATED_RELEASE="${DIST}.${ARCH}"
 # Containerfile.in copies the contents of build_files/nvidia directly into /tmp,
 # so build_files/nvidia/patches/<flavor> is available as /tmp/patches/<flavor>.
 patch_nvidia_kmod_source() {
-    local patch_flavor="${NVIDIA_PATCH_FLAVOR:-}"
+    local patch_flavor="${NVIDIA_PATCH_FLAVOR_ARG:-${NVIDIA_PATCH_FLAVOR:-}}"
     [[ -n "${patch_flavor}" ]] || return 0
     [[ "${patch_flavor}" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || {
         echo "ERROR: invalid NVIDIA_PATCH_FLAVOR: ${patch_flavor}" >&2
