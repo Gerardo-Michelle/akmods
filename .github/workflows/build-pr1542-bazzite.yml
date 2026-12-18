@@ -480,34 +480,38 @@ jobs:
 
           bp = Path("build.py")
           build_py = bp.read_text()
-          old_labels = '''    labels = []
-    if args.labels_file and Path(args.labels_file).exists():
-        for line in Path(args.labels_file).read_text().splitlines():
-            if line.strip():
-                labels += ["--label", line]
-    for stale in STALE_RECHUNK_LABELS:
-'''
-          new_labels = '''    labels = []
-    annotations = []
-    if args.labels_file and Path(args.labels_file).exists():
-        for line in Path(args.labels_file).read_text().splitlines():
-            if line.strip():
-                labels += ["--label", line]
-                if line.startswith("ostree.linux="):
-                    annotations += ["--annotation", line]
-    for stale in STALE_RECHUNK_LABELS:
-'''
+          old_labels = "\\n".join([
+              "    labels = []",
+              "    if args.labels_file and Path(args.labels_file).exists():",
+              "        for line in Path(args.labels_file).read_text().splitlines():",
+              "            if line.strip():",
+              '                labels += ["--label", line]',
+              "    for stale in STALE_RECHUNK_LABELS:",
+          ]) + "\\n"
+          new_labels = "\\n".join([
+              "    labels = []",
+              "    annotations = []",
+              "    if args.labels_file and Path(args.labels_file).exists():",
+              "        for line in Path(args.labels_file).read_text().splitlines():",
+              "            if line.strip():",
+              '                labels += ["--label", line]',
+              '                if line.startswith("ostree.linux="):',
+              '                    annotations += ["--annotation", line]',
+              "    for stale in STALE_RECHUNK_LABELS:",
+          ]) + "\\n"
           if build_py.count(old_labels) != 1:
               raise SystemExit(f"Expected one rechunk labels block, found {build_py.count(old_labels)}")
           build_py = build_py.replace(old_labels, new_labels)
 
-          old_args = '''                    *labels,
-                    "--config", "/chunkah-config.json",
-'''
-          new_args = '''                    *labels,
-                    *annotations,
-                    "--config", "/chunkah-config.json",
-'''
+          old_args = "\\n".join([
+              "                    *labels,",
+              '                    "--config", "/chunkah-config.json",',
+          ]) + "\\n"
+          new_args = "\\n".join([
+              "                    *labels,",
+              "                    *annotations,",
+              '                    "--config", "/chunkah-config.json",',
+          ]) + "\\n"
           if build_py.count(old_args) != 1:
               raise SystemExit(f"Expected one chunkah argument block, found {build_py.count(old_args)}")
           bp.write_text(build_py.replace(old_args, new_args))
