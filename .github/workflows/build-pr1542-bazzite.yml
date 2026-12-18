@@ -419,8 +419,9 @@ jobs:
           SOURCE_IMAGE=localhost/akmods-nvidia-open:$SOURCE_TAG
           TARGET_IMAGE=ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$TARGET_TAG
           podman image inspect "$SOURCE_IMAGE" >/dev/null
-          printf '%s' "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          # Write Docker-compatible credentials for Cosign without requiring the Docker CLI in the devcontainer.
+          mkdir -p "$HOME/.docker"
+          printf '%s' "$GITHUB_TOKEN" | podman login --compat-auth-file "$HOME/.docker/config.json" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
           podman tag "$SOURCE_IMAGE" "$TARGET_IMAGE"
           podman push "$TARGET_IMAGE"
           cosign sign --yes "$TARGET_IMAGE"
