@@ -17,7 +17,7 @@ on:
       - 'images.yaml'
       - '.github/workflows/build-pr1542-bazzite.yml'
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - 'build_files/nvidia/**'
       - 'build_files/prep/**'
@@ -39,7 +39,7 @@ env:
   BAZZITE_IMAGE_NAME: bazzite-nvidia-open
 jobs:
   validate-pr:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -50,7 +50,14 @@ jobs:
       - name: Check shell syntax
         run: bash -n build_files/nvidia/build-kmod-nvidia.sh
       - name: Check patch formatting
-        run: git diff --check "${{ github.event.pull_request.base.sha }}...HEAD"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${BASE_SHA}" || "${BASE_SHA}" =~ ^0+$ ]]; then
+            BASE_SHA="$(git rev-parse HEAD^)"
+          fi
+          git diff --check "${BASE_SHA}...HEAD"
       - name: Check required OGC patch
         shell: bash
         run: |
@@ -170,7 +177,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}
-          SOURCE_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}-x86_64
+          SOURCE_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}.x86_64
         shell: bash
         run: |
           set -euo pipefail
