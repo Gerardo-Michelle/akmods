@@ -184,7 +184,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_IMAGE=localhost/akmods-nvidia-open-pr1542:$SOURCE_TAG
+          SOURCE_IMAGE=localhost/akmods-nvidia-open:$SOURCE_TAG
           TARGET_IMAGE=ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$TARGET_TAG
           podman image inspect "$SOURCE_IMAGE" >/dev/null
           printf '%s' "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
