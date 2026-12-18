@@ -692,6 +692,7 @@ build: (cache-kernel-version) (fetch-kernel)
     if [[ "{{ akmods_target }}" =~ nvidia ]]; then
         CPP_FLAGS+=(
             "--cpp-flag=-DKMOD_REPO_ARG=KMOD_REPO={{ if akmods_target =~ 'lts' { "nvidia-lts" } else { 'nvidia' } }}"
+            "--cpp-flag=-DNVIDIA_PATCH_FLAVOR_ARG=NVIDIA_PATCH_FLAVOR={{ env('NVIDIA_PATCH_FLAVOR', '') }}"
         )
     fi
     if [[ "{{ akmods_target }}" == "zfs" ]]; then
@@ -763,6 +764,7 @@ test: (cache-kernel-version) (fetch-kernel)
     if [[ "{{ akmods_target }}" =~ nvidia ]]; then
         CPP_FLAGS+=(
             "--cpp-flag=-DKMOD_REPO_ARG=KMOD_REPO={{ if akmods_target =~ 'lts' { "nvidia-lts" } else { 'nvidia' } }}"
+            "--cpp-flag=-DNVIDIA_PATCH_FLAVOR_ARG=NVIDIA_PATCH_FLAVOR={{ env('NVIDIA_PATCH_FLAVOR', '') }}"
         )
     fi
     if [[ "{{ akmods_target }}" == "zfs" ]]; then
