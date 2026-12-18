@@ -124,6 +124,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Pin OGC kernel artifact to Bazzite's resolved kernel
+        env:
+          EXPECTED_KERNEL: ${{ needs.resolve-upstream.outputs.kernel_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_KERNEL" == *".fc${AKMODS_VERSION}" ]]
+          OGC_TAG="${EXPECTED_KERNEL%.fc${AKMODS_VERSION}}-fc${AKMODS_VERSION}"
+          OGC_IMAGE="ghcr.io/opengamingcollective/kernel-packages-fedora:$OGC_TAG"
+          echo "Using OGC kernel artifact: $OGC_IMAGE"
+          echo "OGC_IMAGE=$OGC_IMAGE" >> "$GITHUB_ENV"
       - name: Maximize build space
         shell: bash
         run: |
@@ -328,6 +339,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Pin OGC kernel artifact to Bazzite's resolved kernel
+        env:
+          EXPECTED_KERNEL: ${{ needs.resolve-upstream.outputs.kernel_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_KERNEL" == *".fc${AKMODS_VERSION}" ]]
+          OGC_TAG="${EXPECTED_KERNEL%.fc${AKMODS_VERSION}}-fc${AKMODS_VERSION}"
+          OGC_IMAGE="ghcr.io/opengamingcollective/kernel-packages-fedora:$OGC_TAG"
+          echo "Using OGC kernel artifact: $OGC_IMAGE"
+          echo "OGC_IMAGE=$OGC_IMAGE" >> "$GITHUB_ENV"
       - name: Maximize build space
         shell: bash
         run: |
