@@ -21,7 +21,7 @@ DEPRECATED_RELEASE="${DIST}.${ARCH}"
 # Patches can be optionally placed in build_files/nvidia/patches/{flavor}/
 # and will be applied alphanumerically if present.
 patch_nvidia_kmod_source() {
-    local patch_dir="/tmp/patches/${KERNEL_FLAVOR}"
+    local patch_dir="/tmp/nvidia/patches/${KERNEL_FLAVOR}"
     local topdir="/tmp/nvidia-kmod-patched"
     local patches=() tarball srcdir patched_srpm patch
 
