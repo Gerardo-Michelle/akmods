@@ -1,14 +1,9 @@
 From 4e49e2a954817b8a76e1a9cc866f260ea0f93351 Mon Sep 17 00:00:00 2001
 From: brunofgmag <brunofgmag>
 Date: Thu, 12 Nov 2026 14:20:47 +0000
-Subject: [PATCH] fix: keep VirtualMemory in DevMemoryTable when a DMA mapping
- insert fails
+Subject: [PATCH] fix: keep VirtualMemory in DevMemoryTable when a DMA mapping insert fails
 
 Upstream: NVIDIA/open-gpu-kernel-modules#1542
-
-Only remove devMemoryTableNode on the failure path when this call inserted
-it. A failed DMA mapping-list insertion must not unlink a VirtualMemory
-that already has live mappings.
 ---
  src/nvidia/src/kernel/rmapi/mapping_list.c | 6 +++++-
  1 file changed, 5 insertions(+), 1 deletion(-)
@@ -20,7 +15,6 @@ diff --git a/src/nvidia/src/kernel/rmapi/mapping_list.c b/src/nvidia/src/kernel/
      NV_STATUS             rmStatus = NV_OK;
      PNODE                 pNode;
      NvU64 alignment = 0;
-+
 +    NvBool                bDevMemoryTableNodeInserted = NV_FALSE;
  
      //
