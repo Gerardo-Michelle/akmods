@@ -265,7 +265,7 @@ jobs:
           podman pull "$(jq -er '.base_image' resolved.json)"
           podman pull "ghcr.io/ublue-os/akmods:${{ steps.resolve.outputs.akmods_tag }}"
           podman pull "ghcr.io/ublue-os/akmods-extra:${{ steps.resolve.outputs.akmods_tag }}"
-          PREVIEW_IMAGE="$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$PREVIEW_TAG"
+          PREVIEW_IMAGE="ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$PREVIEW_TAG"
           for attempt in 1 2 3 4 5; do
             podman pull "$PREVIEW_IMAGE" && break
             if [[ "$attempt" -eq 5 ]]; then exit 1; fi
