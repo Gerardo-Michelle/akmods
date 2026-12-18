@@ -589,7 +589,7 @@ jobs:
         run: |
           set -euo pipefail
           EXPECTED="${EXPECTED_KERNEL_VERSION}.x86_64"
-          MANIFEST_KERNEL=$(skopeo inspect --raw containers-storage:localhost/chunked-img | jq -er '.annotations["ostree.linux"]')
+          MANIFEST_KERNEL=$(podman image inspect --format '{{ index .Annotations "ostree.linux" }}' localhost/chunked-img)
           CONFIG_KERNEL=$(podman image inspect --format '{{ index .Config.Labels "ostree.linux" }}' localhost/chunked-img)
           echo "Manifest ostree.linux: $MANIFEST_KERNEL"
           echo "Config ostree.linux:   $CONFIG_KERNEL"
