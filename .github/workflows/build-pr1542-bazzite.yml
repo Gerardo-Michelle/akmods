@@ -56,7 +56,7 @@ jobs:
           echo "kernel_version=$(jq -er '.build_args.KERNEL_VERSION' resolved.json)" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -er '.version' resolved.json)" >> "$GITHUB_OUTPUT"
   build-akmods:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     needs: resolve-upstream
     runs-on: ubuntu-26.04
     timeout-minutes: 120
