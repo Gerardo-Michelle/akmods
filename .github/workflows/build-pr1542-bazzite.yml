@@ -117,6 +117,10 @@ jobs:
         run: just test
       - name: Build patched NVIDIA image
         run: just build
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
       - name: Publish and keylessly sign patched akmods image
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
