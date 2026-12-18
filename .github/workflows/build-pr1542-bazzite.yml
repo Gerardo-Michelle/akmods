@@ -295,7 +295,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\\n' kernel-core)
+          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)
           EXPECTED_KERNEL_EVR="${EXPECTED_KERNEL_VERSION}.x86_64"
           if [[ "$KERNEL_EVR" != "$EXPECTED_KERNEL_EVR" ]]; then
             echo "::error::Rootfs kernel mismatch: $KERNEL_EVR != $EXPECTED_KERNEL_EVR"
@@ -568,7 +568,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\\n' kernel-core)
+          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)
           EXPECTED_KERNEL_EVR="${EXPECTED_KERNEL_VERSION}.x86_64"
           if [[ "$KERNEL_EVR" != "$EXPECTED_KERNEL_EVR" ]]; then
             echo "::error::Rootfs kernel mismatch: $KERNEL_EVR != $EXPECTED_KERNEL_EVR"
