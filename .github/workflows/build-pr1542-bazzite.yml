@@ -17,7 +17,7 @@ on:
       - 'images.yaml'
       - '.github/workflows/build-pr1542-bazzite.yml'
   push:
-    branches: ['**']
+    branches: [main]
     paths:
       - 'build_files/nvidia/**'
       - 'build_files/prep/**'
