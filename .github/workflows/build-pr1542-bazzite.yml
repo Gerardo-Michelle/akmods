@@ -288,15 +288,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./build.py build --image bazzite-nvidia-open --container-mgr buildah --resolved-json resolved.json --secret id=GITHUB_TOKEN,env=GITHUB_TOKEN --tag raw-img
-      - name: Apply final image labels
+      - name: Apply and validate final image labels
         working-directory: bazzite
+        env:
+          EXPECTED_KERNEL_VERSION: ${{ needs.resolve-upstream.outputs.kernel_version }}
         shell: bash
         run: |
           set -euo pipefail
-          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core)
+          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\\n' kernel-core)
+          EXPECTED_KERNEL_EVR="${EXPECTED_KERNEL_VERSION}.x86_64"
+          if [[ "$KERNEL_EVR" != "$EXPECTED_KERNEL_EVR" ]]; then
+            echo "::error::Rootfs kernel mismatch: $KERNEL_EVR != $EXPECTED_KERNEL_EVR"
+            exit 1
+          fi
           jq --arg kver "$KERNEL_EVR" '.labels["ostree.linux"] = $kver' resolved.json > resolved.json.tmp
           mv resolved.json.tmp resolved.json
-          jq -r '.labels | to_entries[] | "\(.key)=\(.value)"' resolved.json > "$RUNNER_TEMP/labels.txt"
+          jq -r '.labels | to_entries[] | "\\(.key)=\\(.value)"' resolved.json > "$RUNNER_TEMP/labels.txt"
       - id: rechunk
         name: Rechunk test image
         working-directory: bazzite
@@ -455,20 +462,55 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.6
-      - name: Point Bazzite at our patched NVIDIA image
+      - name: Point Bazzite at our patched NVIDIA image and fix OCI metadata
         working-directory: bazzite
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('Containerfile')
-          s = p.read_text()
+
+          p = Path("Containerfile")
+          containerfile = p.read_text()
           old = 'FROM ghcr.io/ublue-os/akmods-${NVIDIA_FLAVOR}:'
           new = 'FROM ghcr.io/gerardo-michelle/akmods-nvidia-open-pr1542:'
-          if s.count(old) != 1:
-              raise SystemExit(f'Expected exactly one NVIDIA FROM line, found {s.count(old)}')
-          p.write_text(s.replace(old, new))
+          if containerfile.count(old) != 1:
+              raise SystemExit(f"Expected exactly one NVIDIA FROM line, found {containerfile.count(old)}")
+          p.write_text(containerfile.replace(old, new))
+
+          bp = Path("build.py")
+          build_py = bp.read_text()
+          old_labels = '''    labels = []
+    if args.labels_file and Path(args.labels_file).exists():
+        for line in Path(args.labels_file).read_text().splitlines():
+            if line.strip():
+                labels += ["--label", line]
+    for stale in STALE_RECHUNK_LABELS:
+'''
+          new_labels = '''    labels = []
+    annotations = []
+    if args.labels_file and Path(args.labels_file).exists():
+        for line in Path(args.labels_file).read_text().splitlines():
+            if line.strip():
+                labels += ["--label", line]
+                if line.startswith("ostree.linux="):
+                    annotations += ["--annotation", line]
+    for stale in STALE_RECHUNK_LABELS:
+'''
+          if build_py.count(old_labels) != 1:
+              raise SystemExit(f"Expected one rechunk labels block, found {build_py.count(old_labels)}")
+          build_py = build_py.replace(old_labels, new_labels)
+
+          old_args = '''                    *labels,
+                    "--config", "/chunkah-config.json",
+'''
+          new_args = '''                    *labels,
+                    *annotations,
+                    "--config", "/chunkah-config.json",
+'''
+          if build_py.count(old_args) != 1:
+              raise SystemExit(f"Expected one chunkah argument block, found {build_py.count(old_args)}")
+          bp.write_text(build_py.replace(old_args, new_args))
           PY
       - id: resolve
         working-directory: bazzite
@@ -479,7 +521,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./build.py -q resolve --image bazzite-nvidia-open --ref-name main --sha "$BAZZITE_SHA" --image-vendor "$IMAGE_OWNER" --push-registry "ghcr.io/$IMAGE_OWNER" --version "$EXPECTED_VERSION" --skip-registry > resolved.json
+          # Corrective point release; preserve the already-published first release.
+          PATCH_VERSION="${EXPECTED_VERSION}.1"
+          ./build.py -q resolve --image bazzite-nvidia-open --ref-name main --sha "$BAZZITE_SHA" --image-vendor "$IMAGE_OWNER" --push-registry "ghcr.io/$IMAGE_OWNER" --version "$PATCH_VERSION" --skip-registry > resolved.json
           test "$(jq -er '.build_args.KERNEL_VERSION' resolved.json)" = "$EXPECTED_KERNEL_VERSION"
           echo "output_image=$(jq -er '.output_image' resolved.json)" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -er '.version' resolved.json)" >> "$GITHUB_OUTPUT"
@@ -526,6 +570,26 @@ jobs:
         name: Rechunk image
         working-directory: bazzite
         run: ./build.py rechunk --raw-image raw-img --chunked-image localhost/chunked-img --labels-file "$RUNNER_TEMP/labels.txt" > rechunk.json
+      - name: Validate rechunked kernel metadata
+        working-directory: bazzite
+        env:
+          EXPECTED_KERNEL_VERSION: ${{ needs.resolve-upstream.outputs.kernel_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED="${EXPECTED_KERNEL_VERSION}.x86_64"
+          MANIFEST_KERNEL=$(skopeo inspect --raw containers-storage:localhost/chunked-img | jq -er '.annotations["ostree.linux"]')
+          CONFIG_KERNEL=$(skopeo inspect --config containers-storage:localhost/chunked-img | jq -er '.config.Labels["ostree.linux"]')
+          echo "Manifest ostree.linux: $MANIFEST_KERNEL"
+          echo "Config ostree.linux:   $CONFIG_KERNEL"
+          if [[ "$MANIFEST_KERNEL" != "$EXPECTED" ]]; then
+            echo "::error::OCI manifest kernel mismatch: $MANIFEST_KERNEL != $EXPECTED"
+            exit 1
+          fi
+          if [[ "$CONFIG_KERNEL" != "$EXPECTED" ]]; then
+            echo "::error::OCI config kernel mismatch: $CONFIG_KERNEL != $EXPECTED"
+            exit 1
+          fi
       - name: Install and run image tests
         working-directory: bazzite
         shell: bash
