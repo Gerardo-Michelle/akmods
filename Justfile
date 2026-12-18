@@ -370,6 +370,11 @@ fingerprint-inputs:
         echo "fingerprint: RPMFUSION_MIRROR must be a plain http(s) URL without userinfo, query, or fragment" >&2
         exit 1
     fi
+    patch_flavor="${NVIDIA_PATCH_FLAVOR:-}"
+    if [[ -n "$patch_flavor" && ! "$patch_flavor" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
+        echo "fingerprint: NVIDIA_PATCH_FLAVOR has an invalid value" >&2
+        exit 1
+    fi
 
     kernel_release="$(jq -er --arg flavor "{{ kernel_flavor }}" '
         select(.kernel_flavor == $flavor)
@@ -416,6 +421,7 @@ fingerprint-inputs:
         --argjson workflows "$git_workflows" \
         --argjson target_config "$target_config" \
         --arg mirror "$mirror" \
+        --arg patch_flavor "$patch_flavor" \
         --argjson dirty "$dirty" \
         --arg zfs_version "{{ zfs_version }}" \
         --arg zfs_configure_args "{{ zfs_configure_args }}" \
@@ -427,7 +433,7 @@ fingerprint-inputs:
             kernel_release: $kernel_release,
             git: ($trees + {blobs: $blobs, certs: $certs, workflows: $workflows}),
             target_config: $target_config,
-            overrides: {RPMFUSION_MIRROR: $mirror},
+            overrides: {RPMFUSION_MIRROR: $mirror, NVIDIA_PATCH_FLAVOR: $patch_flavor},
             dirty: $dirty
         }
         + if $akmods_target == "zfs" then
