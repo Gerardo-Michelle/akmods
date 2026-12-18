@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 env:
   IMAGE_OWNER: gerardo-michelle
-  NVIDIA_IMAGE_NAME: akmods-nvidia-open
+  NVIDIA_IMAGE_NAME: akmods-nvidia-open-pr1542
   BAZZITE_IMAGE_NAME: bazzite-nvidia-open
 jobs:
   validate-pr:
@@ -184,7 +184,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_IMAGE=localhost/akmods-nvidia-open:$SOURCE_TAG
+          SOURCE_IMAGE=localhost/akmods-nvidia-open-pr1542:$SOURCE_TAG
           TARGET_IMAGE=ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$TARGET_TAG
           podman image inspect "$SOURCE_IMAGE" >/dev/null
           printf '%s' "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
@@ -232,7 +232,7 @@ jobs:
           p = Path('Containerfile')
           s = p.read_text()
           old = 'FROM ghcr.io/ublue-os/akmods-${NVIDIA_FLAVOR}:'
-          new = 'FROM ghcr.io/gerardo-michelle/akmods-nvidia-open:'
+          new = 'FROM ghcr.io/gerardo-michelle/akmods-nvidia-open-pr1542:'
           if s.count(old) != 1:
               raise SystemExit(f'Expected exactly one NVIDIA FROM line, found {s.count(old)}')
           p.write_text(s.replace(old, new))
