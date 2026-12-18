@@ -127,7 +127,7 @@ jobs:
           set -euo pipefail
           df -h
           shopt -s nullglob
-          printf '/host-sys%s\\0' /opt/PyPy /opt/az /opt/node/ /opt/pipx /opt/go /opt/Ruby /usr/lib/llvm-* /usr/local/julia* /usr/local/lib/android /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /usr/lib/firefox /opt/google/chrome /opt/microsoft/msedge | xargs -0 -r -n1 -P4 rm -rf
+          printf '/host-sys%s\0' /opt/PyPy /opt/az /opt/node/ /opt/pipx /opt/go /opt/Ruby /usr/lib/llvm-* /usr/local/julia* /usr/local/lib/android /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /usr/lib/firefox /opt/google/chrome /opt/microsoft/msedge | xargs -0 -r -n1 -P4 rm -rf
           df -h
       - run: just test-signing-key
       - id: kernel-version
