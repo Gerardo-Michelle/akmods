@@ -1,14 +1,6 @@
 name: Build PR1542 Bazzite (OGC x86_64)
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'build_files/nvidia/**'
-      - 'Containerfile.in'
-      - 'Justfile'
-      - 'images.yaml'
-      - '.github/workflows/build-pr1542-bazzite.yml'
   schedule:
     - cron: '0 8 * * 1'
   push:
@@ -59,7 +51,7 @@ jobs:
           echo "kernel_version=$(jq -er '.build_args.KERNEL_VERSION' resolved.json)" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -er '.version' resolved.json)" >> "$GITHUB_OUTPUT"
   build-akmods:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    if: github.ref == 'refs/heads/main'
     needs: resolve-upstream
     runs-on: ubuntu-26.04
     timeout-minutes: 120
