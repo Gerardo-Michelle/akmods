@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths:
       - 'build_files/nvidia/**'
+      - 'build_files/prep/**'
+      - 'build_files/post/**'
+      - 'build_files/test/**'
+      - 'certs/**'
+      - 'files/**'
       - 'Containerfile.in'
       - 'Justfile'
       - 'images.yaml'
@@ -21,7 +26,7 @@ env:
   BAZZITE_IMAGE_NAME: bazzite-nvidia-open
 jobs:
   resolve-upstream:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -67,6 +72,7 @@ jobs:
       AKMODS_KERNEL: ${{ needs.resolve-upstream.outputs.kernel_flavor }}
       AKMODS_VERSION: ${{ needs.resolve-upstream.outputs.fedora_version }}
       AKMODS_TARGET: nvidia-open
+      NVIDIA_PATCH_FLAVOR: ogc
       KSIGN_MODE: test
       CI: '1'
     steps:
