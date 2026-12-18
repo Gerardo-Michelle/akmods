@@ -12,7 +12,8 @@ KCPATH := shell('mkdir -p $1 && echo $1', env('KCPATH', KCWD / 'rpms'))
 version_json := KCPATH / 'cache.json'
 builder := 'quay.io/fedora/fedora:' + version
 ogc_tag := if kernel_flavor == 'ogc-lts' { 'lts' } else { 'latest' }
-ogc_image := "ghcr.io/opengamingcollective/kernel-packages-fedora:" + ogc_tag + "-fc" + version
+# Prefer an explicit OGC artifact when CI pins the Bazzite kernel; otherwise follow the flavor's moving tag.
+ogc_image := env('OGC_IMAGE', "ghcr.io/opengamingcollective/kernel-packages-fedora:" + ogc_tag + "-fc" + version)
 
 
 # Inputs
