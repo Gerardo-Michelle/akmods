@@ -1,0 +1,28 @@
+name: Owner-only contribution policy
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+
+# This workflow only reads PR metadata. It does not check out or execute PR code.
+permissions: {}
+
+jobs:
+  owner-only-contribution-policy:
+    name: owner-only-contribution-policy
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - name: Allow only the repository owner to contribute
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$PR_AUTHOR" != "$REPOSITORY_OWNER" ]]; then
+            echo "::error title=Contribution restricted::Only the repository owner may submit contributions to this repository."
+            exit 1
+          fi
+          echo "Authorized PR author: $PR_AUTHOR"
