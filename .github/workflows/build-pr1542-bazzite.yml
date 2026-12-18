@@ -14,7 +14,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'build_files/nvidia/patches/ogc/**'
+      - 'build_files/nvidia/**'
+      - 'Containerfile.in'
+      - 'Justfile'
+      - 'images.yaml'
       - '.github/workflows/build-pr1542-bazzite.yml'
 permissions: {}
 concurrency:
@@ -216,6 +219,7 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           IMAGE="ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$NVIDIA_TAG"
           cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/Gerardo-Michelle/akmods/\.github/workflows/build-pr1542-bazzite\.yml@refs/heads/main$' "$IMAGE" >/dev/null
       - name: Prefetch required images
