@@ -3,6 +3,19 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 8 * * 1'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'build_files/nvidia/**'
+      - 'build_files/prep/**'
+      - 'build_files/post/**'
+      - 'build_files/test/**'
+      - 'certs/**'
+      - 'files/**'
+      - 'Containerfile.in'
+      - 'Justfile'
+      - 'images.yaml'
+      - '.github/workflows/build-pr1542-bazzite.yml'
   push:
     branches: [main]
     paths:
@@ -25,6 +38,27 @@ env:
   NVIDIA_IMAGE_NAME: akmods-nvidia-open
   BAZZITE_IMAGE_NAME: bazzite-nvidia-open
 jobs:
+  validate-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check shell syntax
+        run: bash -n build_files/nvidia/build-kmod-nvidia.sh
+      - name: Check patch formatting
+        run: git diff --check "${{ github.event.pull_request.base.sha }}...HEAD"
+      - name: Check required OGC patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build_files/nvidia/patches/ogc/9999-pr1542-devmemorytable.patch
+          grep -q '^Subject: .*1542' build_files/nvidia/patches/ogc/9999-pr1542-devmemorytable.patch
+          grep -q 'NVIDIA_PATCH_FLAVOR_ARG' Containerfile.in
+          grep -q 'NVIDIA_PATCH_FLAVOR_ARG' build_files/nvidia/build-kmod-nvidia.sh
   resolve-upstream:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
