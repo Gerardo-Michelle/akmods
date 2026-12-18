@@ -169,7 +169,9 @@ jobs:
           SOURCE_IMAGE="localhost/akmods-nvidia-open:${SOURCE_TAG}"
           TARGET_IMAGE="ghcr.io/${IMAGE_OWNER}/${NVIDIA_IMAGE_NAME}:${PREVIEW_TAG}"
           podman image inspect "$SOURCE_IMAGE" >/dev/null
-          printf '%s' "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          # Cosign reads Docker-compatible auth; make Podman write credentials there.
+          mkdir -p "$HOME/.docker"
+          printf '%s' "$GITHUB_TOKEN" | podman login --compat-auth-file "$HOME/.docker/config.json" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
           podman tag "$SOURCE_IMAGE" "$TARGET_IMAGE"
           podman push --digestfile "$RUNNER_TEMP/preview-digest.txt" "$TARGET_IMAGE"
           DIGEST="$(cat "$RUNNER_TEMP/preview-digest.txt")"
