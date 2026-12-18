@@ -12,7 +12,8 @@ KCPATH := shell('mkdir -p $1 && echo $1', env('KCPATH', KCWD / 'rpms'))
 version_json := KCPATH / 'cache.json'
 builder := 'quay.io/fedora/fedora:' + version
 ogc_tag := if kernel_flavor == 'ogc-lts' { 'lts' } else { 'latest' }
-ogc_image := "ghcr.io/opengamingcollective/kernel-packages-fedora:" + ogc_tag + "-fc" + version
+# Prefer an explicit OGC artifact when CI pins the Bazzite kernel; otherwise follow the flavor's moving tag.
+ogc_image := env('OGC_IMAGE', "ghcr.io/opengamingcollective/kernel-packages-fedora:" + ogc_tag + "-fc" + version)
 
 
 # Inputs
@@ -370,6 +371,11 @@ fingerprint-inputs:
         echo "fingerprint: RPMFUSION_MIRROR must be a plain http(s) URL without userinfo, query, or fragment" >&2
         exit 1
     fi
+    patch_flavor="${NVIDIA_PATCH_FLAVOR:-}"
+    if [[ -n "$patch_flavor" && ! "$patch_flavor" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; then
+        echo "fingerprint: NVIDIA_PATCH_FLAVOR has an invalid value" >&2
+        exit 1
+    fi
 
     kernel_release="$(jq -er --arg flavor "{{ kernel_flavor }}" '
         select(.kernel_flavor == $flavor)
@@ -416,6 +422,7 @@ fingerprint-inputs:
         --argjson workflows "$git_workflows" \
         --argjson target_config "$target_config" \
         --arg mirror "$mirror" \
+        --arg patch_flavor "$patch_flavor" \
         --argjson dirty "$dirty" \
         --arg zfs_version "{{ zfs_version }}" \
         --arg zfs_configure_args "{{ zfs_configure_args }}" \
@@ -427,7 +434,7 @@ fingerprint-inputs:
             kernel_release: $kernel_release,
             git: ($trees + {blobs: $blobs, certs: $certs, workflows: $workflows}),
             target_config: $target_config,
-            overrides: {RPMFUSION_MIRROR: $mirror},
+            overrides: {RPMFUSION_MIRROR: $mirror, NVIDIA_PATCH_FLAVOR: $patch_flavor},
             dirty: $dirty
         }
         + if $akmods_target == "zfs" then
@@ -692,6 +699,7 @@ build: (cache-kernel-version) (fetch-kernel)
     if [[ "{{ akmods_target }}" =~ nvidia ]]; then
         CPP_FLAGS+=(
             "--cpp-flag=-DKMOD_REPO_ARG=KMOD_REPO={{ if akmods_target =~ 'lts' { "nvidia-lts" } else { 'nvidia' } }}"
+            "--cpp-flag=-DNVIDIA_PATCH_FLAVOR_ARG=NVIDIA_PATCH_FLAVOR={{ env('NVIDIA_PATCH_FLAVOR', '') }}"
         )
     fi
     if [[ "{{ akmods_target }}" == "zfs" ]]; then
@@ -763,6 +771,7 @@ test: (cache-kernel-version) (fetch-kernel)
     if [[ "{{ akmods_target }}" =~ nvidia ]]; then
         CPP_FLAGS+=(
             "--cpp-flag=-DKMOD_REPO_ARG=KMOD_REPO={{ if akmods_target =~ 'lts' { "nvidia-lts" } else { 'nvidia' } }}"
+            "--cpp-flag=-DNVIDIA_PATCH_FLAVOR_ARG=NVIDIA_PATCH_FLAVOR={{ env('NVIDIA_PATCH_FLAVOR', '') }}"
         )
     fi
     if [[ "{{ akmods_target }}" == "zfs" ]]; then

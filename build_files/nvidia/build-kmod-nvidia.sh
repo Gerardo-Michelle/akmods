@@ -17,17 +17,30 @@ if [[ "${KMOD_REPO}" =~ "lts" ]]; then
 fi
 DEPRECATED_RELEASE="${DIST}.${ARCH}"
 
-# Applies patches for the current kernel flavor.
-# Patches can be optionally placed in build_files/nvidia/patches/{flavor}/
-# and will be applied alphanumerically if present.
+# Apply custom patches only when the build explicitly selects a patch flavor.
+# Containerfile.in copies the contents of build_files/nvidia directly into /tmp,
+# so build_files/nvidia/patches/<flavor> is available as /tmp/patches/<flavor>.
 patch_nvidia_kmod_source() {
-    local patch_dir="/tmp/patches/${KERNEL_FLAVOR}"
+    local patch_flavor="${NVIDIA_PATCH_FLAVOR_ARG:-${NVIDIA_PATCH_FLAVOR:-}}"
+    [[ -n "${patch_flavor}" ]] || return 0
+    [[ "${patch_flavor}" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || {
+        echo "ERROR: invalid NVIDIA_PATCH_FLAVOR: ${patch_flavor}" >&2
+        exit 1
+    }
+
+    local patch_dir="/tmp/patches/${patch_flavor}"
     local topdir="/tmp/nvidia-kmod-patched"
     local patches=() tarball srcdir patched_srpm patch
 
-    [[ -d "${patch_dir}" ]] || return 0
-    mapfile -t patches < <(find "${patch_dir}" -maxdepth 1 -name '*.patch' | sort)
-    (( ${#patches[@]} )) || return 0
+    if [[ ! -d "${patch_dir}" ]]; then
+        echo "ERROR: requested NVIDIA patch directory is missing: ${patch_dir}" >&2
+        exit 1
+    fi
+    mapfile -t patches < <(find "${patch_dir}" -maxdepth 1 -type f -name '*.patch' | sort)
+    if (( ${#patches[@]} == 0 )); then
+        echo "ERROR: no NVIDIA patch files found in ${patch_dir}" >&2
+        exit 1
+    fi
 
     echo "Applying ${#patches[@]} ${KERNEL_FLAVOR} patch(es) to nvidia-kmod source"
 
