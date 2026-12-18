@@ -70,7 +70,7 @@ jobs:
           grep -q 'NVIDIA_PATCH_FLAVOR_ARG' build_files/nvidia/build-kmod-nvidia.sh
           grep -q 'NVIDIA_PATCH_FLAVOR' Justfile
   resolve-upstream:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -99,6 +99,53 @@ jobs:
           echo "kernel_flavor=$(jq -er '.build_args.KERNEL_FLAVOR' resolved.json)" >> "$GITHUB_OUTPUT"
           echo "kernel_version=$(jq -er '.build_args.KERNEL_VERSION' resolved.json)" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -er '.version' resolved.json)" >> "$GITHUB_OUTPUT"
+  test-patched-akmods:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [validate-pr, resolve-upstream]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/ublue-os/devcontainer:latest@sha256:691100a74f9e2c110725436a5c9d97c79638b2ec327b093139aba94d9aebedd1
+      options: --privileged --volume /:/host-sys --volume /var/lib/containers:/var/lib/containers --volume /var/tmp:/var/tmp --security-opt seccomp=unconfined --security-opt label=disable --user 0:0
+    env:
+      AKMODS_KERNEL: ${{ needs.resolve-upstream.outputs.kernel_flavor }}
+      AKMODS_VERSION: ${{ needs.resolve-upstream.outputs.fedora_version }}
+      AKMODS_TARGET: nvidia-open
+      NVIDIA_PATCH_FLAVOR: ogc
+      KSIGN_MODE: test
+      CI: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Maximize build space
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h
+          shopt -s nullglob
+          printf '/host-sys%s\\0' /opt/PyPy /opt/az /opt/node/ /opt/pipx /opt/go /opt/Ruby /usr/lib/llvm-* /usr/local/julia* /usr/local/lib/android /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /usr/lib/firefox /opt/google/chrome /opt/microsoft/msedge | xargs -0 -r -n1 -P4 rm -rf
+          df -h
+      - run: just test-signing-key
+      - id: kernel-version
+        run: just cache-kernel-version
+      - name: Ensure Bazzite and patched akmods target the same kernel
+        env:
+          KERNEL_RELEASE: ${{ steps.kernel-version.outputs.kernel_release }}
+          EXPECTED_KERNEL: ${{ needs.resolve-upstream.outputs.kernel_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACTUAL_KERNEL=${KERNEL_RELEASE%.*}
+          test "$ACTUAL_KERNEL" = "$EXPECTED_KERNEL" || { echo "::error::Kernel mismatch: $ACTUAL_KERNEL != $EXPECTED_KERNEL"; exit 1; }
+      - name: Fingerprint and test patched NVIDIA modules
+        run: |
+          set -euo pipefail
+          just fingerprint
+          just test
   build-akmods:
     if: github.ref == 'refs/heads/main'
     needs: resolve-upstream
