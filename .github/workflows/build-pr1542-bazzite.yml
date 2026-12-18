@@ -1,6 +1,14 @@
 name: Build PR1542 Bazzite (OGC x86_64)
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'build_files/nvidia/**'
+      - 'Containerfile.in'
+      - 'Justfile'
+      - 'images.yaml'
+      - '.github/workflows/build-pr1542-bazzite.yml'
   schedule:
     - cron: '0 8 * * 1'
   push:
@@ -18,7 +26,7 @@ env:
   BAZZITE_IMAGE_NAME: bazzite-nvidia-open
 jobs:
   resolve-upstream:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -118,10 +126,12 @@ jobs:
       - name: Build patched NVIDIA image
         run: just build
       - name: Install Cosign
+        if: github.ref == 'refs/heads/main'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.6
       - name: Publish and keylessly sign patched akmods image
+        if: github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET_TAG: ogc-${{ env.AKMODS_VERSION }}-${{ needs.resolve-upstream.outputs.kernel_version }}
@@ -133,6 +143,7 @@ jobs:
           TARGET_IMAGE=ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$TARGET_TAG
           podman image inspect "$SOURCE_IMAGE" >/dev/null
           printf '%s' "$GITHUB_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           podman tag "$SOURCE_IMAGE" "$TARGET_IMAGE"
           podman push "$TARGET_IMAGE"
           cosign sign --yes "$TARGET_IMAGE"
