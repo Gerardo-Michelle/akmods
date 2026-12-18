@@ -178,7 +178,7 @@ jobs:
           cosign sign --yes "$TARGET_IMAGE@$DIGEST"
           cosign verify \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity-regexp '^https://github\\.com/Gerardo-Michelle/akmods/\\.github/workflows/build-pr1542-bazzite\\.yml@refs/pull/1/merge$' \
+            --certificate-identity-regexp '^https://github\.com/Gerardo-Michelle/akmods/\.github/workflows/build-pr1542-bazzite\.yml@refs/pull/1/merge$' \
             "$TARGET_IMAGE@$DIGEST" >/dev/null
           echo "tag=$PREVIEW_TAG" >> "$GITHUB_OUTPUT"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
@@ -253,7 +253,7 @@ jobs:
           IMAGE="ghcr.io/$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$PREVIEW_TAG"
           cosign verify \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity-regexp '^https://github\\.com/Gerardo-Michelle/akmods/\\.github/workflows/build-pr1542-bazzite\\.yml@refs/pull/1/merge$' \
+            --certificate-identity-regexp '^https://github\.com/Gerardo-Michelle/akmods/\.github/workflows/build-pr1542-bazzite\.yml@refs/pull/1/merge$' \
             "$IMAGE" >/dev/null
       - name: Prefetch required images
         working-directory: bazzite
@@ -265,7 +265,7 @@ jobs:
           podman pull "$(jq -er '.base_image' resolved.json)"
           podman pull "ghcr.io/ublue-os/akmods:${{ steps.resolve.outputs.akmods_tag }}"
           podman pull "ghcr.io/ublue-os/akmods-extra:${{ steps.resolve.outputs.akmods_tag }}"
-          PREVIEW_IMAGE="ghcr://$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$PREVIEW_TAG"
+          PREVIEW_IMAGE="$IMAGE_OWNER/$NVIDIA_IMAGE_NAME:$PREVIEW_TAG"
           for attempt in 1 2 3 4 5; do
             podman pull "$PREVIEW_IMAGE" && break
             if [[ "$attempt" -eq 5 ]]; then exit 1; fi
@@ -281,10 +281,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\\n' kernel-core)
+          KERNEL_EVR=$(podman run --rm raw-img rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core)
           jq --arg kver "$KERNEL_EVR" '.labels["ostree.linux"] = $kver' resolved.json > resolved.json.tmp
           mv resolved.json.tmp resolved.json
-          jq -r '.labels | to_entries[] | "\\(.key)=\\(.value)"' resolved.json > "$RUNNER_TEMP/labels.txt"
+          jq -r '.labels | to_entries[] | "\(.key)=\(.value)"' resolved.json > "$RUNNER_TEMP/labels.txt"
       - id: rechunk
         name: Rechunk test image
         working-directory: bazzite
