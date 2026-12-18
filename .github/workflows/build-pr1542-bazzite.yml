@@ -582,7 +582,13 @@ jobs:
           fi
           jq --arg kver "$KERNEL_EVR" '.labels["ostree.linux"] = $kver' resolved.json > resolved.json.tmp
           mv resolved.json.tmp resolved.json
-          jq -r '.labels | to_entries[] | "\\(.key)=\\(.value)"' resolved.json > "$RUNNER_TEMP/labels.txt"
+          jq -r '.labels | to_entries[] | "\(.key)=\(.value)"' resolved.json > "$RUNNER_TEMP/labels.txt"
+          if ! grep -Fxq "ostree.linux=$KERNEL_EVR" "$RUNNER_TEMP/labels.txt"; then
+            echo "::error::Labels file does not contain the expected ostree.linux value"
+            grep -F "ostree.linux=" "$RUNNER_TEMP/labels.txt" || true
+            exit 1
+          fi
+          echo "Validated rechunk label: ostree.linux=$KERNEL_EVR"
       - id: rechunk
         name: Rechunk image
         working-directory: bazzite
